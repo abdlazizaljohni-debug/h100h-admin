@@ -17,6 +17,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import CasinoIcon from '@mui/icons-material/Casino';
 import { supabase } from '../supabaseClient';
 import { statsRpc, MissingRpc } from '../adminStats';
+import { RenewalOffers, Referrals } from './Growth';
 
 const PLAN_AR: Record<string, string> = { monthly: 'شهري', quarter: 'ربع سنوي', semi: 'نصف سنوي', annual: 'سنوي', quarterly: 'ربع سنوي', yearly: 'سنوي' };
 const fmt = (n: number) => Number(n || 0).toLocaleString('ar-SA');
@@ -60,11 +61,14 @@ export const MarketingPage = () => {
       <Typography variant="h5" fontWeight={800} mb={1}>التسويق والنمو</Typography>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Tab label="شرائح المتابعة" /><Tab label="الكوبونات" /><Tab label="مصادر الزيارات" /><Tab label="إعلان في البوابة" />
+        <Tab label="عروض التجديد" /><Tab label="برنامج الدعوة" />
       </Tabs>
       {tab === 0 && <Segments />}
       {tab === 1 && <Coupons />}
       {tab === 2 && <Traffic />}
       {tab === 3 && <Announce />}
+      {tab === 4 && <RenewalOffers />}
+      {tab === 5 && <Referrals />}
     </Box>
   );
 };
