@@ -28,6 +28,8 @@ import TroubleshootIcon from '@mui/icons-material/Troubleshoot';
 import GroupsIcon from '@mui/icons-material/Groups';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import type { Access } from '../access';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import { AlertsBell } from './AlertsBell';
 
 const SectionLabel = ({ label }: { label: string }) => (
   <Box px={2} pt={1.5} pb={0.5}>
@@ -74,6 +76,7 @@ const CustomMenu = () => {
       <Menu.Item to="/subscriptions" primaryText="الاشتراكات" leftIcon={<CardMembershipIcon />} />
       <Menu.Item to="/pendingSubs" primaryText="الاشتراكات المعلقة" leftIcon={<PendingIcon />} />
       <Menu.Item to="/payments" primaryText="المدفوعات" leftIcon={<PaymentsIcon />} />
+      <Menu.Item to="/finance" primaryText="التقرير المالي" leftIcon={<ReceiptLongIcon />} />
       <Menu.Item to="/parents" primaryText="متابعة الأهل" leftIcon={<FamilyRestroomIcon />} />
       <Menu.Item to="/studentUpdates" primaryText="تحديثات الطلاب" leftIcon={<UpdateIcon />} />
       <Menu.Item to="/privacy" primaryText="خصوصية الطالب" leftIcon={<SecurityIcon />} />
@@ -118,6 +121,7 @@ const CustomAppBar = () => (
   <AppBar>
     <TitlePortal />
     <Box sx={{ flexGrow: 1 }} />
+    <AlertsBell />
     <Chip
       label="h100h Admin"
       size="small"
