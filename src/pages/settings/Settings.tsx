@@ -13,6 +13,7 @@ import InfoIcon from '@mui/icons-material/Info';
 import SecurityIcon from '@mui/icons-material/Security';
 import { supabase } from '../../supabaseClient';
 import { CategoryPrices, PLANS } from './CategoryPrices';
+import { BackupNow } from '../Growth';
 
 interface AdminRole {
   id: string;
@@ -433,6 +434,7 @@ export const SettingsPage = () => {
 
       {/* Backup Log */}
       <TabPanel value={tab} index={3}>
+        <BackupNow onDone={loadBackups} />
         <Card>
           <CardContent>
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
