@@ -47,6 +47,7 @@ import { PaymentList, PaymentShow } from './pages/Payments';
 import { ChatInboxPage } from './pages/ChatInbox';
 import { QuestionBankPage } from './pages/QuestionBank';
 import { MarketingPage } from './pages/Marketing';
+import { FinancePage } from './pages/Growth';
 import { MonitoringPage } from './pages/Monitoring';
 import { StaffPage, MyAccountPage, DashboardGate } from './pages/Staff';
 import PaymentsIcon from '@mui/icons-material/Payments';
@@ -189,6 +190,7 @@ export default function App() {
           <Route path="/inbox" element={<ChatInboxPage />} />
           <Route path="/question-bank" element={<QuestionBankPage />} />
           <Route path="/marketing" element={<MarketingPage />} />
+          <Route path="/finance" element={<FinancePage />} />
           <Route path="/monitoring" element={<MonitoringPage />} />
           <Route path="/monitor" element={<MonitorPage />} />
           <Route path="/audit" element={<AuditPage />} />
