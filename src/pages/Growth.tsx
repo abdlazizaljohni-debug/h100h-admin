@@ -437,3 +437,37 @@ export const BackupNow = ({ onDone }: { onDone?: () => void }) => {
     </Alert>
   );
 };
+
+/* ══════ عرض محتوى النسخة الاحتياطية بشكل مرتب (2026-12-02) ══════ */
+const TBL_AR: Record<string, string> = {
+  students: 'الطلاب', questions: 'الأسئلة', curriculum_questions: 'أسئلة المنهج', exam_results: 'نتائج الاختبارات',
+  payments: 'المدفوعات', pending_subs: 'الطلبات المعلقة', coupons: 'الكوبونات', plan_prices: 'الأسعار',
+  app_settings: 'الإعدادات', subscription_keys: 'مفاتيح الاشتراك', staff_members: 'فريق العمل', admin_roles: 'المدراء',
+  subjects: 'المواد', chat_messages: 'الرسائل', student_coach: 'المدرب الشخصي', referral_codes: 'أكواد الدعوة',
+  referrals: 'الدعوات', renewal_offers: 'عروض التجديد', parent_codes: 'أكواد الأهل', subscriptions: 'الاشتراكات',
+};
+export const BackupStats = ({ stats }: { stats: Record<string, unknown> | null }) => {
+  if (!stats) return <>-</>;
+  const s = stats as any;
+  if (s.error) return <Typography variant="caption" color="error">{String(s.error).slice(0, 160)}</Typography>;
+  // الصيغة الجديدة {tables:{...}, rows, seconds, storage_mb} — والقديمة {students: 54, ...}
+  const tables: Record<string, number> = s.tables && typeof s.tables === 'object' ? s.tables
+    : Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v === 'number')) as Record<string, number>;
+  const list = Object.entries(tables).sort((a, b) => Number(b[1]) - Number(a[1]));
+  const total = s.rows ?? list.reduce((a, [, v]) => a + Number(v || 0), 0);
+  return (
+    <Box sx={{ direction: 'rtl', textAlign: 'right' }}>
+      <Typography variant="caption" fontWeight={800} color="text.primary" display="block" mb={0.5}>
+        {fmt(total)} صف في {fmt(list.length)} جدول
+        {s.seconds != null && <>، خلال {Number(s.seconds).toLocaleString('ar-SA')} ثانية</>}
+        {s.storage_mb != null && <>، حجم كل النسخ المحفوظة {Number(s.storage_mb).toLocaleString('ar-SA')} ميجا</>}
+      </Typography>
+      <Box display="flex" flexWrap="wrap" gap={0.5}>
+        {list.map(([k, v]) => (
+          <Chip key={k} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.72rem', opacity: Number(v) ? 1 : 0.55 }}
+            label={`${TBL_AR[k] || k}: ${fmt(v)}`} />
+        ))}
+      </Box>
+    </Box>
+  );
+};
