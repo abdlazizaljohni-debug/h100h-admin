@@ -48,6 +48,17 @@ const optsArr = (o: any): string[] => {
   return [];
 };
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
+// ✦ 2026-12-02: أسئلة الإنجليزي من اليسار لليمين (السطر اللي أغلبه إنجليزي فقط — التعليمات العربية تبقى يمين)
+const isEnSub = (sub?: string | null) => ['english', 'eng'].includes(String(sub || '').toLowerCase());
+const enDir = (sub: string | null | undefined, t: unknown): 'ltr' | undefined => {
+  if (!isEnSub(sub)) return undefined;
+  const s = String(t ?? ''); const lat = (s.match(/[A-Za-z]/g) || []).length, ar = (s.match(/[\u0600-\u06FF]/g) || []).length;
+  return lat > 0 && lat >= ar ? 'ltr' : undefined;
+};
+// إعداد RTL في اللوحة يقلب left↔right تلقائياً، لذلك نكتب right ليظهر يساراً
+const ltrSx = (d?: 'ltr') => (d ? { direction: '/* @noflip */ ltr', textAlign: 'right' } as any : {});
+// حقول الكتابة: للإنجليزي يتحدد الاتجاه من أول حرف تكتبه
+const enInput = (sub?: string | null) => (isEnSub(sub) ? { dir: 'auto' as const } : {});
 const MIN_OK = 20;  // عدد الأسئلة المريح لكل اختبار
 const MIN_WARN = 10;
 
@@ -100,7 +111,7 @@ const PreviewDialog = ({ q, onClose, onEdit }: { q: Q; onClose: () => void; onEd
       </DialogTitle>
       <DialogContent>
         <Box sx={{ bgcolor: '#0D1226', color: '#E6E9FA', borderRadius: 3, p: 2.5 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: 17, lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>{q.question}</Typography>
+          <Typography dir={enDir(q.subject, q.question)} sx={{ fontWeight: 800, fontSize: 17, lineHeight: 1.8, whiteSpace: 'pre-wrap', ...ltrSx(enDir(q.subject, q.question)) }}>{q.question}</Typography>
           {q.image_url && (
             <Box textAlign="center" my={2}>
               <img src={q.image_url} alt="صورة السؤال" style={{ maxWidth: '100%', maxHeight: 300, objectFit: 'contain', borderRadius: 12, border: '1px solid #2a2f55' }} />
@@ -115,7 +126,7 @@ const PreviewDialog = ({ q, onClose, onEdit }: { q: Q; onClose: () => void; onEd
               }}>
                 <Box sx={{ width: 26, height: 26, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13,
                   bgcolor: i === Number(q.ans) ? '#34D399' : 'rgba(99,102,241,.25)', color: i === Number(q.ans) ? '#052e1c' : '#C7D2FE' }}>{LETTERS[i] || i + 1}</Box>
-                <Typography flex={1} sx={{ whiteSpace: 'pre-wrap' }}>{t}</Typography>
+                <Typography flex={1} dir={enDir(q.subject, t)} sx={{ whiteSpace: 'pre-wrap', ...ltrSx(enDir(q.subject, t)) }}>{t}</Typography>
                 {i === Number(q.ans) && <CheckCircleIcon sx={{ color: '#34D399' }} fontSize="small" />}
               </Box>
             ))}
@@ -123,7 +134,7 @@ const PreviewDialog = ({ q, onClose, onEdit }: { q: Q; onClose: () => void; onEd
           {q.solution && (
             <Box mt={2} p={1.5} sx={{ borderRadius: 2, bgcolor: 'rgba(251,191,36,.08)', border: '1px solid rgba(251,191,36,.3)' }}>
               <Typography variant="caption" sx={{ color: '#FBBF24', fontWeight: 800 }}>💡 الحل</Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', mt: .5 }}>{q.solution}</Typography>
+              <Typography variant="body2" dir={enDir(q.subject, q.solution)} sx={{ whiteSpace: 'pre-wrap', mt: .5, ...ltrSx(enDir(q.subject, q.solution)) }}>{q.solution}</Typography>
             </Box>
           )}
         </Box>
@@ -358,7 +369,7 @@ const QTable = ({ rows, onEdit, extra }: { rows: Q[]; onEdit?: (q: Q) => void; e
             <TableCell sx={{ maxWidth: 420 }}>
               <Box display="flex" alignItems="center" gap={.75}>
                 {q.image_url && <Tooltip title="فيه صورة"><ImageIcon fontSize="small" color="primary" /></Tooltip>}
-                <Typography variant="body2" noWrap title={q.question}>{q.question}</Typography>
+                <Typography variant="body2" noWrap title={q.question} dir={enDir(q.subject, q.question)} sx={{ ...ltrSx(enDir(q.subject, q.question)), ...(enDir(q.subject, q.question) ? { flex: 1, minWidth: 0 } : {}) }}>{q.question}</Typography>
               </Box>
             </TableCell>
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{GRADE_AR[q.grade] || q.grade}</TableCell>
@@ -516,19 +527,19 @@ const EditDialog = ({ q, subjects, onClose, onSaved }: { q: Partial<Q>; subjects
             </TextField>
           </Grid>
           <Grid item xs={12}>
-            <TextField fullWidth multiline minRows={2} label="نص السؤال" value={f.question ?? ''} onChange={(e) => setF({ ...f, question: e.target.value })} />
+            <TextField fullWidth multiline minRows={2} label="نص السؤال" value={f.question ?? ''} onChange={(e) => setF({ ...f, question: e.target.value })} inputProps={enInput(f.subject)} />
           </Grid>
           {opts.map((o, i) => (
             <Grid item xs={12} md={6} key={i}>
               <Box display="flex" alignItems="center" gap={.5}>
                 <Tooltip title="الإجابة الصحيحة"><Radio checked={Number(f.ans) === i} onChange={() => setF({ ...f, ans: i })} color="success" /></Tooltip>
-                <TextField fullWidth size="small" label={`الخيار ${LETTERS[i] || i + 1}`} value={o} onChange={(e) => setOpt(i, e.target.value)}
+                <TextField fullWidth size="small" label={`الخيار ${LETTERS[i] || i + 1}`} value={o} onChange={(e) => setOpt(i, e.target.value)} inputProps={enInput(f.subject)}
                   sx={Number(f.ans) === i ? { '& .MuiOutlinedInput-root': { bgcolor: '#05966914' } } : undefined} />
               </Box>
             </Grid>
           ))}
           <Grid item xs={12}>
-            <TextField fullWidth multiline minRows={2} label="شرح الحل (اختياري)" value={f.solution ?? ''} onChange={(e) => setF({ ...f, solution: e.target.value })} />
+            <TextField fullWidth multiline minRows={2} label="شرح الحل (اختياري)" value={f.solution ?? ''} onChange={(e) => setF({ ...f, solution: e.target.value })} inputProps={enInput(f.subject)} />
           </Grid>
           <Grid item xs={12}>
             <ImageField value={f.image_url || ''} grade={Number(f.grade) || 0} subject={String(f.subject || '')}
@@ -701,8 +712,8 @@ const Import = ({ subjects, onDone }: { subjects: string[]; onDone: () => void }
                 {parsed.slice(0, 200).map((r) => (
                   <TableRow key={r.i}>
                     <TableCell>{r.i}</TableCell>
-                    <TableCell sx={{ maxWidth: 280 }}><Typography variant="body2" noWrap title={r.question}>{r.question}</Typography></TableCell>
-                    <TableCell sx={{ maxWidth: 280 }}><Typography variant="caption" noWrap display="block">{r.opts.join(' · ')}</Typography></TableCell>
+                    <TableCell sx={{ maxWidth: 280 }}><Typography variant="body2" noWrap title={r.question} dir={enDir(subject, r.question)} sx={ltrSx(enDir(subject, r.question))}>{r.question}</Typography></TableCell>
+                    <TableCell sx={{ maxWidth: 280 }}><Typography variant="caption" noWrap display="block" dir={enDir(subject, r.opts.join(' '))} sx={ltrSx(enDir(subject, r.opts.join(' ')))}>{r.opts.join(' · ')}</Typography></TableCell>
                     <TableCell>{r.ans >= 0 ? r.opts[r.ans] : '—'}</TableCell>
                     <TableCell>{r.errors.length ? <Chip size="small" color="error" label={r.errors.join('، ')} /> : <Chip size="small" color="success" label="✓" />}</TableCell>
                   </TableRow>
