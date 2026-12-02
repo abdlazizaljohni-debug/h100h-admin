@@ -13,7 +13,7 @@ import InfoIcon from '@mui/icons-material/Info';
 import SecurityIcon from '@mui/icons-material/Security';
 import { supabase } from '../../supabaseClient';
 import { CategoryPrices, PLANS } from './CategoryPrices';
-import { BackupNow } from '../Growth';
+import { BackupNow, BackupStats } from '../Growth';
 
 interface AdminRole {
   id: string;
@@ -471,8 +471,8 @@ export const SettingsPage = () => {
                           size="small"
                         />
                       </TableCell>
-                      <TableCell sx={{ fontSize: '0.75rem', direction: 'ltr', textAlign: 'right', color: 'text.secondary' }}>
-                        {b.stats ? JSON.stringify(b.stats).slice(0, 100) : '-'}
+                      <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary', maxWidth: 560 }}>
+                        <BackupStats stats={b.stats} />
                       </TableCell>
                     </TableRow>
                   ))}
