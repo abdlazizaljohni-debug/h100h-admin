@@ -28,6 +28,7 @@ import ForumIcon from '@mui/icons-material/Forum';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import KeyIcon from '@mui/icons-material/Key';
 import { supabase } from '../../supabaseClient';
 import { useAccess } from '../../access';
 import { ActivateDialog } from '../Dashboard';
@@ -314,11 +315,66 @@ const DeleteDialog = ({ r, onClose }: { r: Stu; onClose: () => void }) => {
   );
 };
 
+/* ── تغيير كلمة مرور الطالب (2026-12-25 — إضافة) ── */
+const genPw = () => {
+  const a = 'abcdefghjkmnpqrstuvwxyz', d = '23456789';
+  const r = (s: string) => s[crypto.getRandomValues(new Uint32Array(1))[0] % s.length];
+  return Array.from({ length: 4 }, () => r(a)).join('') + Array.from({ length: 4 }, () => r(d)).join('');
+};
+const PasswordDialog = ({ r, onClose }: { r: Stu; onClose: () => void }) => {
+  const notify = useNotify();
+  const [pw, setPw] = useState(genPw());
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const wa = '966' + String(r.mob || '').replace(/^0/, '');
+  const msg = `مرحباً ${r.name || ''} 👋\nتم تغيير كلمة المرور لحسابك في منصة ركز وحل.\nرقم الجوال: ${r.mob}\nكلمة المرور الجديدة: ${pw}\nسجّل دخولك من: https://h100h.com/portal.html\nننصحك بتغييرها من «تغيير كلمة المرور» بعد الدخول.`;
+  const go = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_student_password', { p_mob: r.mob, p_pw: pw });
+    setBusy(false);
+    if (error) {
+      notify(/admin_set_student_password|function/.test(error.message) ? 'شغّل ملف 37-admin-set-student-password.sql أولاً' : `تعذّر التغيير: ${error.message}`, { type: 'error' });
+      return;
+    }
+    setDone(true);
+    notify('تم تغيير كلمة المرور', { type: 'success' });
+  };
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} dir="rtl" fullWidth maxWidth="xs">
+      <DialogTitle>تغيير كلمة مرور الطالب</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" mb={2}>الطالب: <b>{r.name || '—'}</b> · <span dir="ltr">{r.mob}</span></Typography>
+        {!done ? (
+          <>
+            <Box display="flex" gap={1} alignItems="center">
+              <MuiText fullWidth autoFocus label="كلمة المرور الجديدة" value={pw} onChange={(e) => setPw(e.target.value.trim())}
+                inputProps={{ dir: 'ltr', style: { fontFamily: 'monospace', fontSize: 18 } }} helperText="6 أحرف على الأقل" />
+              <Button onClick={() => setPw(genPw())} disabled={busy}>توليد</Button>
+            </Box>
+            <Alert severity="info" sx={{ mt: 2 }}>كلمة المرور القديمة تتوقف فوراً. أرسل الجديدة للطالب عبر واتساب بعد الحفظ.</Alert>
+          </>
+        ) : (
+          <>
+            <Alert severity="success" sx={{ mb: 2 }}>تم التغيير ✅ كلمة المرور الجديدة:</Alert>
+            <Typography dir="ltr" textAlign="center" sx={{ fontFamily: 'monospace', fontSize: 26, fontWeight: 800, letterSpacing: 2 }}>{pw}</Typography>
+            <Button fullWidth variant="contained" sx={{ mt: 2, bgcolor: '#25D366', '&:hover': { bgcolor: '#1ebe5b' } }} startIcon={<WhatsAppIcon />}
+              component="a" href={`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">إرسال للطالب عبر واتساب</Button>
+          </>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose} disabled={busy}>{done ? 'إغلاق' : 'إلغاء'}</Button>
+        {!done && <Button variant="contained" onClick={go} disabled={busy || pw.length < 6}>حفظ كلمة المرور</Button>}
+      </DialogActions>
+    </Dialog>
+  );
+};
+
 /* ── أيقونات الإجراءات (القائمة وصفحة الطالب) ── */
 const StudentActions = ({ r, compact }: { r: Stu; compact?: boolean }) => {
   const { can, isAdmin } = useAccess();
   const notify = useNotify(); const refresh = useRefresh();
-  const [dlg, setDlg] = useState<null | 'edit' | 'block' | 'suspend' | 'ips' | 'activate' | 'delete'>(null);
+  const [dlg, setDlg] = useState<null | 'edit' | 'block' | 'suspend' | 'ips' | 'activate' | 'delete' | 'pw'>(null);
   const stop = (e: React.MouseEvent) => e.stopPropagation();
   const lift = async (what: 'block' | 'suspend') => {
     if (!window.confirm(what === 'block' ? 'فك الحظر عن الطالب؟' : 'إلغاء الإيقاف المؤقت؟')) return;
@@ -338,6 +394,7 @@ const StudentActions = ({ r, compact }: { r: Stu; compact?: boolean }) => {
       {can('students_block') && (isSuspended(r)
         ? <Tooltip title="إلغاء الإيقاف"><IconButton size={sz} color="success" onClick={() => lift('suspend')}><PlayCircleIcon fontSize="small" /></IconButton></Tooltip>
         : <Tooltip title="إيقاف مؤقت"><IconButton size={sz} color="warning" onClick={() => setDlg('suspend')}><PauseCircleIcon fontSize="small" /></IconButton></Tooltip>)}
+      {can('students_edit') && <Tooltip title="تغيير كلمة المرور"><IconButton size={sz} onClick={() => setDlg('pw')}><KeyIcon fontSize="small" /></IconButton></Tooltip>}
       {(can('students_edit') || can('students_block')) && <Tooltip title="سجل الدخول و IP"><IconButton size={sz} onClick={() => setDlg('ips')}><PublicIcon fontSize="small" /></IconButton></Tooltip>}
       {can('subs') && <Tooltip title="تفعيل اشتراك"><IconButton size={sz} color="primary" onClick={() => setDlg('activate')}><WorkspacePremiumIcon fontSize="small" /></IconButton></Tooltip>}
       {can('students_edit') && <Tooltip title="محادثة الطالب"><IconButton size={sz} component={Link} to={`/inbox?mob=${r.mob}`}><ForumIcon fontSize="small" /></IconButton></Tooltip>}
@@ -350,6 +407,7 @@ const StudentActions = ({ r, compact }: { r: Stu; compact?: boolean }) => {
       {dlg === 'ips' && <LoginsDialog r={r} onClose={() => setDlg(null)} />}
       {dlg === 'activate' && <ActivateDialog row={r} onClose={() => setDlg(null)} onDone={refresh} />}
       {dlg === 'delete' && <DeleteDialog r={r} onClose={() => setDlg(null)} />}
+      {dlg === 'pw' && <PasswordDialog r={r} onClose={() => setDlg(null)} />}
     </Box>
   );
 };
