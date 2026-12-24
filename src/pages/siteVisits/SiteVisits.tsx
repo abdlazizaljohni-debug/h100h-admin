@@ -7,6 +7,7 @@ import {
 const SiteVisitFilters = [
   <SearchInput source="mob" placeholder="رقم الجوال" alwaysOn key="mob" />,
   <SearchInput source="page" placeholder="الصفحة" key="page" />,
+  <SearchInput source="ip" placeholder="عنوان IP" key="ip" />,
   <SelectInput source="device_type" label="نوع الجهاز" key="device_type" choices={[
     { id: 'mobile', name: 'جوال' },
     { id: 'tablet', name: 'لوحي' },
@@ -33,6 +34,8 @@ export const SiteVisitList = () => (
     <Datagrid rowClick="show" bulkActionButtons={false}>
       <TextField source="page" label="الصفحة" />
       <TextField source="mob" label="الجوال" />
+      <TextField source="ip" label="IP" />
+      <TextField source="country" label="الدولة" />
       <TextField source="device_type" label="الجهاز" />
       <TextField source="browser" label="المتصفح" />
       <TextField source="os" label="نظام التشغيل" />
@@ -55,6 +58,8 @@ export const SiteVisitShow = () => (
       <NumberField source="screen_h" label="ارتفاع الشاشة" />
       <TextField source="lang" label="اللغة" />
       <TextField source="referrer" label="المصدر" />
+      <TextField source="ip" label="عنوان IP" />
+      <TextField source="country" label="الدولة" />
       <TextField source="session_id" label="معرّف الجلسة" />
       <DateField source="created_at" label="وقت الزيارة" locales="ar-SA" showTime />
     </SimpleShowLayout>
