@@ -26,6 +26,12 @@ const ENV = ((import.meta as any).env || {}) as Record<string, string>;
 const SB_URL = String(ENV.VITE_SUPABASE_URL || '').replace(/\/$/, '');
 const SB_ANON = String(ENV.VITE_SUPABASE_ANON_KEY || '');
 const SITE = 'https://h100h.com';
+// 2026-12-25 — بوابة الدفع الحالية Stream: فحص جاهزية بدون كشف أي مفتاح
+type StreamProbe = { configured: boolean; webhook: boolean } | null;
+const streamProbe = (): Promise<StreamProbe> =>
+  fetch(`${SB_URL || 'https://otbkuzuhzjiizorfloaz.supabase.co'}/functions/v1/stream-pay`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ probe: true }),
+  }).then((r) => r.json()).then((j) => ({ configured: !!j?.configured, webhook: !!j?.webhook })).catch(() => null);
 
 // الجداول الحساسة: يجب ألا يقرأها الزائر المجهول
 const SENSITIVE = ['students', 'pending_subs', 'pending_pw', 'coupons', 'app_settings', 'payments',
@@ -177,6 +183,7 @@ export const TechTab = () => {
     (async () => {
       setLoading(true);
       const fn = (n: string) => `${SB_URL}/functions/v1/${n}`;
+      const stP = streamProbe();
       const [site, portal, rest, authF, payF, dbF, opsF, parentF, insR] = await Promise.all([
         timed(() => reach(`${SITE}/?ping=${Date.now()}`)),
         timed(() => reach(`${SITE}/portal.html?ping=${Date.now()}`)),
@@ -190,6 +197,7 @@ export const TechTab = () => {
       ]);
       if (!alive) return;
       const s = insR.data?.settings;
+      const st = await stP;
       setChecks([
         { name: 'الموقع h100h.com', desc: 'الصفحة الرئيسية', status: speed(site.ms, site.ok), ms: site.ms, detail: site.err },
         { name: 'بوابة الطالب', desc: 'portal.html', status: speed(portal.ms, portal.ok), ms: portal.ms, detail: portal.err },
@@ -199,8 +207,8 @@ export const TechTab = () => {
         { name: 'جسر البيانات', desc: 'db', status: speed(dbF.ms, dbF.ok), ms: dbF.ms, detail: dbF.err },
         { name: 'عمليات الطالب', desc: 'student-ops', status: speed(opsF.ms, opsF.ok), ms: opsF.ms, detail: opsF.err },
         { name: 'تقرير ولي الأمر', desc: 'parent-report', status: speed(parentF.ms, parentF.ok), ms: parentF.ms, detail: parentF.err },
-        { name: 'مفتاح Moyasar العام', desc: 'app_settings.moyasar_pk', status: !s ? 'unknown' : s.moyasar_pk_set ? 'ok' : s.moyasar_pk_test ? 'warn' : 'bad',
-          detail: !s ? undefined : s.moyasar_pk_set ? 'مفتاح حقيقي (live)' : s.moyasar_pk_test ? 'مفتاح تجريبي (test)' : 'غير مضبوط — الدفع يحوّل للواتساب' },
+        { name: 'بوابة الدفع Stream', desc: 'stream-pay', status: !st ? 'bad' : st.configured && st.webhook ? 'ok' : st.configured ? 'warn' : 'bad',
+          detail: !st ? 'الدالة لا ترد' : st.configured && st.webhook ? 'المفاتيح + Webhook مضبوطة — التفعيل تلقائي' : st.configured ? 'Webhook غير مضبوط (STREAM_WEBHOOK_SECRET)' : 'مفاتيح Stream غير مضبوطة' },
         { name: 'تاريخ الفصل الثاني', desc: 'term2_start', status: !s ? 'unknown' : s.term2_start ? 'ok' : 'warn', detail: s?.term2_start || 'غير محدد' },
       ]);
       setIns(insR.data); setInsErr(insR.error);
@@ -572,6 +580,8 @@ export const DevTab = () => {
   const [visits, setVisits] = useState<any[]>([]);
   const [exams, setExams] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
+  const [streamSt, setStreamSt] = useState<StreamProbe>(null);
+  useEffect(() => { streamProbe().then(setStreamSt); }, []);
   const [ins, setIns] = useState<Insights | null>(null);
   const [anon, setAnon] = useState<AnonResult[]>([]);
   // 2026-11-21: الأرقام من الخادم (admin_dev_stats). null = الطريقة القديمة
@@ -699,7 +709,7 @@ export const DevTab = () => {
     const s = ins?.settings;
     const admins = ins?.admins;
     return [
-      { id: 'moyasar', title: 'تفعيل الدفع الإلكتروني (Moyasar)', why: 'المفتاح السري في Secrets + المفتاح العام في الإعدادات', auto: s ? s.moyasar_pk_set : null },
+      { id: 'moyasar', title: 'تفعيل الدفع الإلكتروني (Stream)', why: 'مفاتيح Stream + Webhook في Secrets دالة stream-pay', auto: streamSt ? streamSt.configured && streamSt.webhook : (s ? s.moyasar_pk_set : null) },
       { id: 'lock-students', title: 'قفل جدول الطلاب عن العامة', why: 'تحويل طلبات البوابة لجسر البيانات أولاً', auto: anon.length ? !isOpen('students') : null },
       { id: 'lock-others', title: 'قفل الإعدادات والكوبونات والطلبات المعلقة', why: 'بيانات حساسة مقروءة حالياً', auto: anon.length ? !isOpen('app_settings') && !isOpen('coupons') && !isOpen('pending_subs') : null },
       { id: 'mfa-all', title: 'التحقق الثنائي لكل المدراء', why: 'حماية الدخول للوحة', auto: admins ? admins.every((a) => a.mfa) : null },
@@ -710,7 +720,7 @@ export const DevTab = () => {
       { id: 'expiry-notify', title: 'تنبيه الطالب قبل انتهاء اشتراكه', why: 'رسالة تلقائية قبل 3 أيام لرفع التجديد', auto: null },
       { id: 'backup', title: 'نسخة احتياطية دورية لقاعدة البيانات', why: 'تصدير أسبوعي للطلاب والنتائج', auto: null },
     ];
-  }, [anon, ins]);
+  }, [anon, ins, streamSt]);
 
   const toggle = (id: string) => {
     const n = { ...done, [id]: !done[id] };
