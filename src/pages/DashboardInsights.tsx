@@ -311,6 +311,14 @@ export const SecurityTab = () => {
   const [authCfg, setAuthCfg] = useState<Record<string, any> | null>(null);
   const [aal, setAal] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  // 2026-12-25 — بوابة الدفع الحالية Stream: نسأل دالة stream-pay هل مفاتيحها مضبوطة (بدون كشف أي مفتاح)
+  const [stream, setStream] = useState<{ configured: boolean; webhook: boolean } | null>(null);
+  useEffect(() => {
+    fetch('https://otbkuzuhzjiizorfloaz.supabase.co/functions/v1/stream-pay', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ probe: true }),
+    }).then((r) => r.json()).then((j) => setStream({ configured: !!j?.configured, webhook: !!j?.webhook }))
+      .catch(() => setStream({ configured: false, webhook: false }));
+  }, [tick]);
 
   useEffect(() => {
     let alive = true;
@@ -379,7 +387,15 @@ export const SecurityTab = () => {
         detail: `${fmt(a.fails_24h)} محاولة فاشلة خلال 24 ساعة · ${fmt(a.locked.length)} حساب مقفل مؤقتاً`,
       });
     }
-    if (ins?.settings) {
+    if (stream?.configured) {
+      out.push({
+        title: 'الدفع يُتحقق منه على الخادم',
+        status: stream.webhook ? 'ok' : 'warn',
+        detail: stream.webhook
+          ? 'Stream مربوط — السعر يُحسب على الخادم والاشتراك يتفعّل تلقائياً بعد التحقق (مع Webhook احتياطي)'
+          : 'Stream مربوط لكن مفتاح الـ Webhook غير مضبوط (STREAM_WEBHOOK_SECRET)',
+      });
+    } else if (ins?.settings) {
       out.push({
         title: 'الدفع يُتحقق منه على الخادم',
         status: ins.settings.moyasar_pk_set ? 'ok' : 'warn',
@@ -387,7 +403,7 @@ export const SecurityTab = () => {
       });
     }
     return out;
-  }, [anon, authCfg, aal, ins]);
+  }, [anon, authCfg, aal, ins, stream]);
 
   const known = checks.filter((c) => c.status !== 'unknown');
   const score = known.length ? Math.round((known.filter((c) => c.status === 'ok').length / known.length) * 100) : 0;
